@@ -1,4 +1,6 @@
 import {
+  AlertIcon,
+  CalendarIcon,
   ClockIcon,
   CloseIcon,
   DraftIcon,
@@ -9,10 +11,22 @@ import {
 } from './Icons.jsx';
 import LimitsMeter from './LimitsMeter.jsx';
 
+/*
+ * Three stages of an outgoing mail, in the order it passes through them.
+ *
+ *   Future     still here, booked for a later date
+ *   Scheduled  handed to Resend, going out today
+ *   Sent       Resend has delivered it
+ *
+ * Scheduled and Future are separate folders rather than one list because the
+ * difference decides what you can do: a future mail can be moved or dropped
+ * freely, while a handed-over one is Resend's and cancelling it is final.
+ */
 const FOLDERS = [
   { key: 'inbox', label: 'Inbox', Icon: InboxIcon },
   { key: 'sent', label: 'Sent', Icon: SentIcon },
   { key: 'scheduled', label: 'Scheduled', Icon: ClockIcon },
+  { key: 'future', label: 'Future', Icon: CalendarIcon },
   { key: 'drafts', label: 'Drafts', Icon: DraftIcon },
 ];
 
@@ -28,6 +42,8 @@ export default function Sidebar({
   unreadCount,
   draftCount,
   scheduledCount,
+  futureCount,
+  futureFailedCount,
   limits,
   className = '',
   onClose,
@@ -36,6 +52,7 @@ export default function Sidebar({
     if (key === 'inbox') return unreadCount > 0 ? unreadCount : null;
     if (key === 'drafts') return draftCount > 0 ? draftCount : null;
     if (key === 'scheduled') return scheduledCount > 0 ? scheduledCount : null;
+    if (key === 'future') return futureCount > 0 ? futureCount : null;
     return null;
   };
 
@@ -94,6 +111,11 @@ export default function Sidebar({
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="flex-1 text-left">{label}</span>
+            {/* Something the dispatcher could not place. Shown on the folder so
+                it is noticed without opening it. */}
+            {key === 'future' && futureFailedCount > 0 && (
+              <AlertIcon className="h-4 w-4 shrink-0 text-red-600" />
+            )}
             {badge !== null && (
               <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
                 {badge}

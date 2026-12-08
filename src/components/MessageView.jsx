@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertIcon,
   AttachmentIcon,
   BackIcon,
   ClockIcon,
@@ -10,7 +11,13 @@ import {
   TrashIcon,
 } from './Icons.jsx';
 
-const TITLES = { inbox: 'Inbox', sent: 'Sent', scheduled: 'Scheduled', drafts: 'Drafts' };
+const TITLES = {
+  inbox: 'Inbox',
+  sent: 'Sent',
+  scheduled: 'Scheduled',
+  future: 'Future',
+  drafts: 'Drafts',
+};
 import { api } from '../api/client.js';
 import MailBodyFrame from './MailBodyFrame.jsx';
 import { formatBytes, formatFullDate, initials } from '../lib/format.js';
@@ -194,7 +201,9 @@ export default function MessageView({
 
   const isDraft = folder === 'drafts';
   const isInbox = folder === 'inbox';
-  const isScheduled = folder === 'scheduled';
+  // Both outgoing folders hold mail that has not gone yet; what differs is
+  // whether Resend has it, which is what decides the actions below.
+  const isScheduled = folder === 'scheduled' || folder === 'future';
   const headline = isInbox ? message.from : (message.to || []).join(', ') || '(no recipient)';
 
   return (
@@ -238,12 +247,30 @@ export default function MessageView({
             <AddressLine label="Cc" addresses={message.cc} />
             <AddressLine label="Bcc" addresses={message.bcc} />
             <p className="mt-0.5 text-xs text-slate-400">
-              {formatFullDate(message.updatedAt || message.createdAt)}
+              {/* On anything carrying a schedule, the send time is the useful
+                  date — when it was written is not what you came to check. */}
+              {message.scheduledAt ? (
+                <>
+                  Scheduled for {formatFullDate(message.scheduledAt)}
+                  <span className="text-slate-300"> · written {formatFullDate(message.createdAt)}</span>
+                </>
+              ) : (
+                formatFullDate(message.updatedAt || message.createdAt)
+              )}
             </p>
-            {isScheduled && (
-              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+            {(isScheduled || message.scheduledAt) && (
+              <p
+                className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                  message.handedOver
+                    ? 'bg-amber-50 text-amber-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
                 <ClockIcon className="h-3.5 w-3.5" />
                 Sends {formatScheduledAt(message.scheduledAt)}
+                {/* Whether Resend has it yet decides whether cancelling is
+                    reversible, so it is worth stating rather than implying. */}
+                {message.handedOver ? ' · with Resend' : ' · held here'}
               </p>
             )}
           </div>
@@ -295,6 +322,22 @@ export default function MessageView({
             </>
           )}
         </div>
+
+        {message.failed && message.error && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div className="min-w-0 text-sm text-red-800">
+              <p className="font-medium">This could not be scheduled with Resend</p>
+              <p className="mt-0.5">{message.error}</p>
+              {/* It is still pending, so the next sweep retries it on its own —
+                  worth saying, or this reads as a mail that has been lost. */}
+              <p className="mt-1 text-xs text-red-700">
+                It is still held here and the next dispatch will try again. Move it to another
+                date if that date is full.
+              </p>
+            </div>
+          </div>
+        )}
 
         {rescheduleFor === message.id && (
           <ReschedulePanel

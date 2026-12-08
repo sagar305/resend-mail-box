@@ -1,8 +1,20 @@
-import { AttachmentIcon, ClockIcon, RefreshIcon } from './Icons.jsx';
+import { AlertIcon, AttachmentIcon, ClockIcon, PeopleIcon, RefreshIcon } from './Icons.jsx';
 import { addressLabel, formatListDate, initials } from '../lib/format.js';
 import { formatScheduledAt } from '../lib/schedule.js';
 
-const TITLES = { inbox: 'Inbox', sent: 'Sent', scheduled: 'Scheduled', drafts: 'Drafts' };
+const TITLES = {
+  inbox: 'Inbox',
+  sent: 'Sent',
+  scheduled: 'Scheduled',
+  future: 'Future',
+  drafts: 'Drafts',
+};
+
+/** One line under the title saying what the folder actually holds. */
+const SUBTITLES = {
+  scheduled: 'With Resend, going out today',
+  future: 'Held here for a later date',
+};
 
 /** Inbox rows key off the sender; Sent and Drafts off the recipients. */
 function counterparty(message, folder) {
@@ -44,7 +56,12 @@ export default function MessageList({
       className={`min-w-0 flex-col border-slate-200 bg-white md:w-80 md:shrink-0 md:border-r lg:w-[22rem] ${className}`}
     >
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h1 className="text-sm font-semibold text-slate-900">{TITLES[folder]}</h1>
+        <div className="min-w-0">
+          <h1 className="text-sm font-semibold text-slate-900">{TITLES[folder]}</h1>
+          {SUBTITLES[folder] && (
+            <p className="text-[11px] text-slate-400">{SUBTITLES[folder]}</p>
+          )}
+        </div>
         <button
           type="button"
           onClick={onRefresh}
@@ -85,7 +102,11 @@ export default function MessageList({
                   type="button"
                   onClick={() => onSelect(message)}
                   className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition-colors md:py-3 ${
-                    selected ? 'bg-slate-100 md:bg-slate-100' : 'active:bg-slate-100 md:hover:bg-slate-50'
+                    selected
+                      ? 'bg-slate-100 md:bg-slate-100'
+                      : message.failed
+                        ? 'bg-red-50/60 active:bg-red-100 md:hover:bg-red-50'
+                        : 'active:bg-slate-100 md:hover:bg-slate-50'
                   }`}
                 >
                   <Avatar seed={counterparty(message, folder)} muted={!unread} />
@@ -102,7 +123,9 @@ export default function MessageList({
                       <span className="shrink-0 text-[11px] text-slate-400">
                         {/* In Scheduled the useful date is when it goes out, not
                             when it was written. */}
-                        {folder === 'scheduled'
+                        {/* A scheduled mail is dated by when it goes out, in
+                            every folder it can appear in. */}
+                        {message.scheduledAt
                           ? formatScheduledAt(message.scheduledAt)
                           : formatListDate(message.updatedAt || message.createdAt)}
                       </span>
@@ -116,7 +139,15 @@ export default function MessageList({
                       >
                         {message.subject || '(no subject)'}
                       </span>
-                      {folder === 'scheduled' && (
+                      {/* Tried and refused, not merely waiting — the one thing
+                          in these folders that needs acting on. */}
+                      {message.failed && (
+                        <AlertIcon className="h-3.5 w-3.5 shrink-0 text-red-600" />
+                      )}
+                      {message.kind === 'bulk' && (
+                        <PeopleIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      )}
+                      {folder === 'scheduled' && !message.failed && (
                         <ClockIcon className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                       )}
                       {message.attachmentCount > 0 && (
@@ -125,7 +156,15 @@ export default function MessageList({
                       {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
                     </span>
 
-                    {(folder === 'drafts' || folder === 'scheduled') && (message.text || message.preview) && (
+                    {message.failed && message.error && (
+                      <span className="mt-0.5 block truncate text-xs text-red-600">
+                        Could not be scheduled: {message.error}
+                      </span>
+                    )}
+
+                    {!message.failed
+                      && (folder === 'drafts' || folder === 'scheduled' || folder === 'future')
+                      && (message.text || message.preview) && (
                       <span className="mt-0.5 block truncate text-xs text-slate-400">
                         {message.preview || message.text}
                       </span>

@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { CalendarIcon } from './Icons.jsx';
+import ScheduleCalendar from './ScheduleCalendar.jsx';
 import { formatResetTime } from '../lib/schedule.js';
 
 /*
@@ -35,6 +38,7 @@ function scheduledTone(remaining, limit) {
 }
 
 export default function LimitsMeter({ limits, className = '' }) {
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const scheduling = limits?.scheduling;
   const quota = limits?.quota;
   if (!scheduling && !quota) return null;
@@ -90,6 +94,19 @@ export default function LimitsMeter({ limits, className = '' }) {
           Resets at {resetsAt}
         </p>
       )}
+
+      {/* These bars only answer for today. The cap is per delivery date, so
+          "which dates still have room" needs a view of the month. */}
+      <button
+        type="button"
+        onClick={() => setCalendarOpen(true)}
+        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+      >
+        <CalendarIcon className="h-3.5 w-3.5" />
+        Other dates
+      </button>
+
+      {calendarOpen && <ScheduleCalendar onClose={() => setCalendarOpen(false)} />}
     </div>
   );
 }

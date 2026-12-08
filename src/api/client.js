@@ -96,6 +96,10 @@ export const api = {
   limits: (day) => request(withQuery('/mail/limits', { day })),
 
   listScheduled: () => request('/mail/scheduled'),
+  /** Still held in MongoDB for a later date, plus parked bulk jobs. */
+  listFuture: () => request('/mail/future'),
+  /** Per-date booked counts for a whole month, for the calendar. */
+  scheduleCalendar: (month) => request(withQuery('/mail/calendar', { month })),
   getScheduledMessage: (id) => request(`/mail/scheduled/${id}`),
   cancelScheduled: (id) => request(`/mail/scheduled/${id}`, { method: 'DELETE' }),
   reschedule: (id, scheduledAt) =>
