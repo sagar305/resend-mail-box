@@ -144,7 +144,9 @@ export default function MessageList({
                       {message.failed && (
                         <AlertIcon className="h-3.5 w-3.5 shrink-0 text-red-600" />
                       )}
-                      {message.kind === 'bulk' && (
+                      {/* Part of a bulk send rather than a mail written on its
+                          own — worth knowing before you move or drop it. */}
+                      {message.kind === 'bulk-recipient' && (
                         <PeopleIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       )}
                       {folder === 'scheduled' && !message.failed && (
@@ -158,7 +160,10 @@ export default function MessageList({
 
                     {message.failed && message.error && (
                       <span className="mt-0.5 block truncate text-xs text-red-600">
-                        Could not be scheduled: {message.error}
+                        {/* Two different problems: one never reached Resend,
+                            the other sat here until its moment went by. */}
+                        {message.overdue ? 'Missed its time — ' : 'Could not be scheduled: '}
+                        {message.error}
                       </span>
                     )}
 

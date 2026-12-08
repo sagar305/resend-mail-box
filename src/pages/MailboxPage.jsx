@@ -293,7 +293,14 @@ export default function MailboxPage() {
 
   const handleCancelScheduled = async (message) => {
     try {
-      await api.cancelScheduled(message.id);
+      // A row from a parked bulk send is a recipient inside a job, not a mail
+      // of its own — cancelling it through the mail route would hunt for an id
+      // Resend has never seen.
+      if (message.kind === 'bulk-recipient') {
+        await api.cancelBulkRecipient(message.jobId, message.id);
+      } else {
+        await api.cancelScheduled(message.id);
+      }
       setSelected(null);
       setSelectedId(null);
       // The slot goes back to the day, so the meter is stale until it reloads.
@@ -313,8 +320,13 @@ export default function MailboxPage() {
    */
   const handleReschedule = async (message, scheduledAt) => {
     try {
-      const { message: updated } = await api.reschedule(message.id, scheduledAt);
-      setSelected(updated);
+      if (message.kind === 'bulk-recipient') {
+        await api.rescheduleBulkRecipient(message.jobId, message.id, scheduledAt);
+        setSelected({ ...message, scheduledAt });
+      } else {
+        const { message: updated } = await api.reschedule(message.id, scheduledAt);
+        setSelected(updated);
+      }
       loadFolder('scheduled');
       loadFolder('future');
       loadLimits();

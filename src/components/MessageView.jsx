@@ -327,14 +327,26 @@ export default function MessageView({
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
             <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <div className="min-w-0 text-sm text-red-800">
-              <p className="font-medium">This could not be scheduled with Resend</p>
-              <p className="mt-0.5">{message.error}</p>
-              {/* It is still pending, so the next sweep retries it on its own —
-                  worth saying, or this reads as a mail that has been lost. */}
-              <p className="mt-1 text-xs text-red-700">
-                It is still held here and the next dispatch will try again. Move it to another
-                date if that date is full.
-              </p>
+              {message.overdue ? (
+                <>
+                  <p className="font-medium">This missed its send time</p>
+                  <p className="mt-0.5">{message.error}</p>
+                  {/* Nothing will pick it up now, by design: sending last
+                      week's message unasked is worse than not sending it. */}
+                  <p className="mt-1 text-xs text-red-700">
+                    It will not go out on its own. Give it a new time, or cancel it.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium">This could not be scheduled with Resend</p>
+                  <p className="mt-0.5">{message.error}</p>
+                  <p className="mt-1 text-xs text-red-700">
+                    It is still held here and the next dispatch will try again. Move it to
+                    another date if that date is full.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}

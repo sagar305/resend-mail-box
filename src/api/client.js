@@ -110,6 +110,16 @@ export const api = {
   listBulkJobs: () => request('/mail/bulk'),
   getBulkJob: (id) => request(`/mail/bulk/${id}`),
   retryBulkJob: (id) => request(`/mail/bulk/${id}/retry`, { method: 'POST' }),
+  /**
+   * A parked bulk send has nothing at Resend yet, so its rows are cancelled and
+   * moved here rather than through the single-mail routes — those would look
+   * for a mail id and not find one.
+   */
+  cancelBulkJob: (id) => request(`/mail/bulk/${id}`, { method: 'DELETE' }),
+  cancelBulkRecipient: (jobId, id) =>
+    request(`/mail/bulk/${jobId}/recipients/${id}`, { method: 'DELETE' }),
+  rescheduleBulkRecipient: (jobId, id, scheduledAt) =>
+    request(`/mail/bulk/${jobId}/recipients/${id}`, { method: 'PATCH', body: { scheduledAt } }),
 
   listDrafts: () => request('/drafts'),
   createDraft: (payload) => request('/drafts', { method: 'POST', body: payload }),
