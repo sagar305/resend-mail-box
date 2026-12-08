@@ -37,6 +37,21 @@ export const DraftIcon = (props) => (
   </Icon>
 );
 
+export const CalendarIcon = (props) => (
+  <Icon {...props}>
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
+  </Icon>
+);
+
+export const AlertIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 4.5 2.8 20h18.4L12 4.5Z" />
+    <path d="M12 10v4" />
+    <circle cx="12" cy="17" r=".6" fill="currentColor" />
+  </Icon>
+);
+
 export const ClockIcon = (props) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="8" />
