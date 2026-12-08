@@ -160,7 +160,10 @@ export default function MessageList({
 
                     {message.failed && message.error && (
                       <span className="mt-0.5 block truncate text-xs text-red-600">
-                        Could not be scheduled: {message.error}
+                        {/* Two different problems: one never reached Resend,
+                            the other sat here until its moment went by. */}
+                        {message.overdue ? 'Missed its time — ' : 'Could not be scheduled: '}
+                        {message.error}
                       </span>
                     )}
 
