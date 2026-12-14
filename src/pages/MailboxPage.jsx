@@ -10,7 +10,7 @@ import { LogoutIcon, MenuIcon, PencilIcon } from '../components/Icons.jsx';
 import { extractEmail, prefixSubject, quoteMessage } from '../lib/format.js';
 
 const PAGE_SIZE = 20;
-// Resend has no push channel to the browser, so the inbox is polled.
+// The backend has no push channel to the browser, so the inbox is polled.
 const POLL_INTERVAL_MS = 60_000;
 
 const emptyFolder = {

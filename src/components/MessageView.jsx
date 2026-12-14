@@ -79,7 +79,7 @@ function AttachmentChip({ attachment, href }) {
   return (
     <a
       href={href}
-      // The backend answers with a redirect to Resend's host, where the browser
+      // The backend answers with a redirect to a signed S3 link, where the browser
       // ignores `download` — the file still arrives as one because that URL is
       // served with an attachment disposition.
       download={label}
@@ -270,7 +270,7 @@ export default function MessageView({
                 Sends {formatScheduledAt(message.scheduledAt)}
                 {/* Whether Resend has it yet decides whether cancelling is
                     reversible, so it is worth stating rather than implying. */}
-                {message.handedOver ? ' · with Resend' : ' · held here'}
+                {message.handedOver ? ' · queued to send' : ' · held here'}
               </p>
             )}
           </div>
@@ -339,7 +339,7 @@ export default function MessageView({
                 </>
               ) : (
                 <>
-                  <p className="font-medium">This could not be scheduled with Resend</p>
+                  <p className="font-medium">This could not be scheduled</p>
                   <p className="mt-0.5">{message.error}</p>
                   <p className="mt-1 text-xs text-red-700">
                     It is still held here and the next dispatch will try again. Move it to
