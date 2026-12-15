@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { AttachmentIcon, ClockIcon, CloseIcon, SentIcon, TrashIcon } from './Icons.jsx';
 import RichTextEditor from './RichTextEditor.jsx';
+import FromSelect from './FromSelect.jsx';
+import { extractEmail } from '../lib/format.js';
 import { checkFiles, DEFAULT_LIMITS, readAsAttachment, totalBytes } from '../lib/attachments.js';
 import { formatBytes } from '../lib/format.js';
 import { formatResetTime, scheduleBounds, toIsoInstant, utcDayOf } from '../lib/schedule.js';
@@ -24,8 +26,13 @@ const inputClass =
  * `initial` seeds the form — used for a blank compose, a reply/forward prefill,
  * or an existing draft (in which case it carries an `id`).
  */
-export default function ComposeModal({ initial, mailboxAddress, onClose, onSent, onDraftsChanged }) {
+export default function ComposeModal({
+  initial, mailboxAddresses, onClose, onSent, onDraftsChanged,
+}) {
   const [draftId, setDraftId] = useState(initial?.id ?? null);
+  const [from, setFrom] = useState(
+    initial?.from ? extractEmail(initial.from).toLowerCase() : (mailboxAddresses?.[0]?.email ?? ''),
+  );
   const [to, setTo] = useState((initial?.to || []).join(', '));
   const [cc, setCc] = useState((initial?.cc || []).join(', '));
   const [bcc, setBcc] = useState((initial?.bcc || []).join(', '));
@@ -94,7 +101,7 @@ export default function ComposeModal({ initial, mailboxAddress, onClose, onSent,
     setAttachmentErrors([]);
   };
 
-  const payload = () => ({ to, cc, bcc, subject, html });
+  const payload = () => ({ from: from || undefined, to, cc, bcc, subject, html });
 
   const scheduling = serverLimits?.scheduling;
   const bounds = scheduleBounds(scheduling?.maxHorizonDays ?? 30);
@@ -190,7 +197,7 @@ export default function ComposeModal({ initial, mailboxAddress, onClose, onSent,
         </header>
 
         <Field label="From">
-          <span className="truncate text-sm text-slate-500">{mailboxAddress}</span>
+          <FromSelect addresses={mailboxAddresses} value={from} onChange={setFrom} />
         </Field>
 
         <Field label="To">

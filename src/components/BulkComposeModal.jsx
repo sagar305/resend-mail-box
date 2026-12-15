@@ -14,6 +14,7 @@ import RichTextEditor from './RichTextEditor.jsx';
 import { checkFiles, DEFAULT_LIMITS, readAsAttachment, totalBytes } from '../lib/attachments.js';
 import { formatBytes } from '../lib/format.js';
 import { formatResetTime, scheduleBounds, toIsoInstant, utcDayOf } from '../lib/schedule.js';
+import FromSelect from './FromSelect.jsx';
 
 /*
  * Bulk send: one separate, personalized mail per recipient.
@@ -61,7 +62,8 @@ function Tab({ active, onClick, children, count }) {
   );
 }
 
-export default function BulkComposeModal({ mailboxAddress, onClose, onStarted }) {
+export default function BulkComposeModal({ mailboxAddresses, onClose, onStarted }) {
+  const [from, setFrom] = useState(mailboxAddresses?.[0]?.email ?? '');
   const [tab, setTab] = useState('message');
   const [subject, setSubject] = useState('');
   const [html, setHtml] = useState('');
@@ -176,6 +178,7 @@ export default function BulkComposeModal({ mailboxAddress, onClose, onStarted })
     try {
       const encoded = await Promise.all(attachments.map(readAsAttachment));
       const { job: started } = await api.sendBulk({
+        from: from || undefined,
         subject,
         html,
         columns,
@@ -235,7 +238,7 @@ export default function BulkComposeModal({ mailboxAddress, onClose, onStarted })
                   <span className="w-14 shrink-0 text-xs font-medium tracking-wide text-slate-500 uppercase">
                     From
                   </span>
-                  <span className="truncate text-sm text-slate-500">{mailboxAddress}</span>
+                  <FromSelect addresses={mailboxAddresses} value={from} onChange={setFrom} />
                 </label>
 
                 <label className="flex items-center gap-3 border-b border-slate-200 px-4 py-2">

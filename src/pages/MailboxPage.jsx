@@ -3,6 +3,7 @@ import { api } from '../api/client.js';
 import { useAuth } from '../context/authContext.js';
 import BulkComposeModal from '../components/BulkComposeModal.jsx';
 import ComposeModal from '../components/ComposeModal.jsx';
+import { pickReplyFrom } from '../lib/fromAddress.js';
 import MessageList from '../components/MessageList.jsx';
 import MessageView from '../components/MessageView.jsx';
 import Sidebar from '../components/Sidebar.jsx';
@@ -74,7 +75,7 @@ function sortForFolder(folder, messages) {
 }
 
 export default function MailboxPage() {
-  const { user, mailboxAddress, logout } = useAuth();
+  const { user, mailboxAddress, mailboxAddresses, logout } = useAuth();
 
   const [folder, setFolder] = useState('inbox');
   const [store, setStore] = useState(initialStore);
@@ -349,6 +350,9 @@ export default function MailboxPage() {
 
   const handleReply = (message) => {
     setCompose({
+      // Answer from the address the mail was sent to, so a mail to support@
+      // gets its reply from support@.
+      from: pickReplyFrom(message, mailboxAddresses),
       to: [extractEmail(message.replyTo?.[0] || message.from)],
       subject: prefixSubject(message.subject, 'reply'),
       html: quoteMessage(message),
@@ -517,7 +521,7 @@ export default function MailboxPage() {
 
       {bulkOpen && (
         <BulkComposeModal
-          mailboxAddress={mailboxAddress}
+          mailboxAddresses={mailboxAddresses}
           onClose={() => setBulkOpen(false)}
           // A bulk send fills Sent (or Scheduled) and spends the day's
           // allowances, so both the folders and the meter go stale as it runs.
@@ -535,7 +539,7 @@ export default function MailboxPage() {
         <ComposeModal
           key={compose.id || 'new'}
           initial={compose}
-          mailboxAddress={mailboxAddress}
+          mailboxAddresses={mailboxAddresses}
           onClose={() => setCompose(null)}
           onSent={handleSent}
           onDraftsChanged={() => loadFolder('drafts')}
