@@ -1,5 +1,5 @@
 import { AlertIcon, AttachmentIcon, ClockIcon, PeopleIcon, RefreshIcon } from './Icons.jsx';
-import { addressLabel, formatListDate, initials } from '../lib/format.js';
+import { addressLabel, extractEmail, formatListDate, initials } from '../lib/format.js';
 import { formatScheduledAt } from '../lib/schedule.js';
 
 const TITLES = {
@@ -132,6 +132,13 @@ export default function MessageList({
                     </span>
 
                     <span className="mt-0.5 flex items-center gap-1.5">
+                      {/* Every address on the domain lands here, so show which
+                          one this mail was sent to. */}
+                      {folder === 'inbox' && message.receivedFor?.[0] && (
+                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                          {extractEmail(message.receivedFor[0]).split('@')[0]}@
+                        </span>
+                      )}
                       <span
                         className={`min-w-0 flex-1 truncate text-sm ${
                           unread ? 'font-medium text-slate-900' : 'text-slate-600'

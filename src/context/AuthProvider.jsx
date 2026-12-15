@@ -1,10 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, API_BASE_URL, ApiError, isCrossOrigin } from '../api/client.js';
 import { AuthContext } from './authContext.js';
+import { extractEmail } from '../lib/format.js';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [mailboxAddress, setMailboxAddress] = useState('');
+  // Every address the mailbox can send from. Older backends only send the one
+  // mailboxAddress, so that becomes a list of one.
+  const [mailboxAddresses, setMailboxAddresses] = useState([]);
+  const applyAddresses = useCallback((data) => {
+    setMailboxAddress(data.mailboxAddress);
+    setMailboxAddresses(
+      data.mailboxAddresses?.length
+        ? data.mailboxAddresses
+        : data.mailboxAddress
+          ? [{ address: data.mailboxAddress, email: extractEmail(data.mailboxAddress).toLowerCase() }]
+          : [],
+    );
+  }, []);
   const [checking, setChecking] = useState(true);
 
   const [connectionError, setConnectionError] = useState(null);
@@ -16,7 +30,7 @@ export function AuthProvider({ children }) {
     try {
       const data = await api.me();
       setUser(data.user);
-      setMailboxAddress(data.mailboxAddress);
+      applyAddresses(data);
     } catch (error) {
       // Only a 401 means "not signed in yet". Anything else — the API being
       // down, a network drop — must NOT masquerade as a logged-out user, or an
@@ -26,7 +40,7 @@ export function AuthProvider({ children }) {
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [applyAddresses]);
 
   useEffect(() => {
     check();
@@ -59,8 +73,8 @@ export function AuthProvider({ children }) {
 
     setConnectionError(null);
     setUser(data.user);
-    setMailboxAddress(data.mailboxAddress);
-  }, []);
+    applyAddresses(data);
+  }, [applyAddresses]);
 
   const logout = useCallback(async () => {
     await api.logout().catch(() => {});
@@ -69,8 +83,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, mailboxAddress, checking, connectionError, login, logout, retry: check }),
-    [user, mailboxAddress, checking, connectionError, login, logout, check],
+    () => ({
+      user, mailboxAddress, mailboxAddresses, checking, connectionError, login, logout, retry: check,
+    }),
+    [user, mailboxAddress, mailboxAddresses, checking, connectionError, login, logout, check],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
