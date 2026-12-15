@@ -4,7 +4,7 @@ import ScheduleCalendar from './ScheduleCalendar.jsx';
 import { formatResetTime } from '../lib/schedule.js';
 
 /*
- * What a date's Resend allowance is committed to.
+ * What a date's sending allowance is committed to.
  *
  * Accounting is per delivery day, so this is a budget for a date rather than a
  * tally of what has been done today. Scheduling fifty for Monday moves Monday's
@@ -16,7 +16,7 @@ import { formatResetTime } from '../lib/schedule.js';
  * including the slice held back so that inbound mail and anything sent by hand
  * still work on a fully booked day.
  *
- * Both windows are UTC — Resend's daily quota is a UTC calendar day — so the
+ * Both windows are UTC — the app counts the daily quota per UTC calendar day — so the
  * reset is printed in the reader's own timezone, because an allowance that
  * refills at half past five in the morning looks like a bug until you know why.
  */
@@ -72,7 +72,7 @@ export default function LimitsMeter({ limits, className = '' }) {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs font-medium text-slate-700">
-              Today’s Resend allowance
+              Today’s sending allowance
               {!quota.exact && <span className="ml-1 font-normal text-slate-400">approx.</span>}
             </span>
             <span className="text-[11px] text-slate-500 tabular-nums">

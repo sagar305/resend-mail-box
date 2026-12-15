@@ -143,7 +143,7 @@ export default function BulkComposeModal({ mailboxAddress, onClose, onStarted })
       const committed = quota.scheduled > 0
         ? ` ${quota.scheduled} is already committed to mail scheduled for today.`
         : '';
-      return `Sending ${count} now needs ${count} of today's Resend allowance, and ` +
+      return `Sending ${count} now needs ${count} of today's sending allowance, and ` +
         `${quota.remaining} of ${quota.limit} are left.${committed}`;
     }
     return null;

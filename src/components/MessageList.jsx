@@ -12,7 +12,7 @@ const TITLES = {
 
 /** One line under the title saying what the folder actually holds. */
 const SUBTITLES = {
-  scheduled: 'With Resend, going out today',
+  scheduled: 'Queued, going out today',
   future: 'Held here for a later date',
 };
 
@@ -86,7 +86,7 @@ export default function MessageList({
             <p>Nothing in {TITLES[folder].toLowerCase()} yet.</p>
             {folder === 'inbox' && (
               <p className="mt-2 text-xs text-slate-400">
-                Inbound mail only appears once your domain has Resend’s MX record configured.
+                Inbound mail only appears once your domain’s MX record points to Amazon SES.
               </p>
             )}
           </div>

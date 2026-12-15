@@ -1,5 +1,10 @@
 # resend-mail-box
 
+> **Now on AWS SES.** The backend sends and receives through Amazon SES instead of
+> Resend. The frontend's API contract is unchanged: only Resend wording in the UI
+> was updated. For setup, see the backend's
+> [AWS_SES_SETUP.md](https://github.com/sagar305/resend-mail-box-be/blob/main/AWS_SES_SETUP.md).
+
 React frontend for the Resend mailbox portal: a mail client for reading received
 mail, browsing sent mail, and composing with a rich-text editor. Three panes on a
 desktop, two on a tablet, and a single drill-down pane on a phone.

@@ -76,7 +76,7 @@ export const api = {
   getInboxMessage: (id) => request(`/mail/inbox/${id}`),
   /**
    * A URL for the browser to navigate to, not something to fetch: the backend
-   * answers with a redirect to Resend's signed download URL. It has to be
+   * answers with a redirect to a signed S3 download URL. It has to be
    * resolved per click, since those URLs expire — so this stays a link the
    * browser follows, never a URL captured ahead of time.
    */

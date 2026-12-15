@@ -1,5 +1,10 @@
 # Resend Mailbox — Complete Setup Guide
 
+> **Now on AWS SES.** The backend sends and receives through Amazon SES instead of
+> Resend. The frontend's API contract is unchanged: only Resend wording in the UI
+> was updated. For setup, see the backend's
+> [AWS_SES_SETUP.md](https://github.com/sagar305/resend-mail-box-be/blob/main/AWS_SES_SETUP.md).
+
 A single-user webmail portal built on [Resend](https://resend.com): read received
 mail, browse sent mail, compose with a rich-text editor, and keep drafts.
 

@@ -5,7 +5,7 @@ import { api } from '../api/client.js';
  * A running bulk send, polled until it settles.
  *
  * The job outlives the request that started it — sixty recipients take about
- * thirty seconds at Resend's rate limit — so this is the only view of what is
+ * thirty seconds at the SES send rate — so this is the only view of what is
  * actually happening, and it has to be honest about partial outcomes. A send
  * where forty-seven went and three did not is the normal case worth designing
  * for, not an error state.
@@ -102,7 +102,7 @@ export default function BulkJobProgress({ job: initialJob, onClose, onChanged })
 
       {job.status === 'running' && (
         <p className="text-xs text-slate-500">
-          Sending one mail per recipient, paced to stay inside Resend’s rate limit. You can close
+          Sending one mail per recipient, paced to stay inside the SES send rate. You can close
           this — it keeps going.
         </p>
       )}
