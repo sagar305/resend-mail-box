@@ -42,7 +42,7 @@ function mergeMessages(existing, incoming) {
 function fetchFolder(folder, params) {
   if (folder === 'inbox') return api.listInbox(params);
   if (folder === 'sent') return api.listSent(params);
-  // Scheduled mail is held locally rather than paged from Resend, so it arrives
+  // Scheduled mail is listed whole rather than paged, so it arrives
   // whole and its list ordering is by send time, not by id.
   if (folder === 'scheduled') return api.listScheduled();
   // Still held here for a later date, plus bulk jobs parked the same way.
@@ -143,7 +143,7 @@ export default function MailboxPage() {
 
       patch(key, { loadingMore: true });
       try {
-        // Resend paginates by cursor: `after` the last id we hold.
+        // The server paginates by cursor: `after` the last id we hold.
         const result = await fetchFolder(key, { limit: PAGE_SIZE, after: last.id });
         setStore((prev) => ({
           ...prev,
@@ -221,9 +221,9 @@ export default function MailboxPage() {
       setSelectedId(message.id);
       setDetailError(null);
 
-      // Drafts and future mail are stored here rather than at Resend, so the
-      // list already carries the whole message — there is nothing to fetch.
-      // Scheduled rows come from Resend's log, which carries no body, so they
+      // Drafts and future mail are stored with their bodies, so the list
+      // already carries the whole message — there is nothing to fetch.
+      // Scheduled rows come from the sent log, which carries no body, so they
       // are fetched like any sent message.
       if (folder === 'drafts' || folder === 'future') {
         setSelected(message);
@@ -237,8 +237,8 @@ export default function MailboxPage() {
           folder === 'inbox'
             ? await api.getInboxMessage(message.id)
             : await api.getSentMessage(message.id);
-        // The list row knows things the detail fetch does not — whether Resend
-        // holds it, and the schedule time — so it is kept rather than replaced.
+        // The list row knows things the detail fetch does not — whether the sent
+        // log holds it, and the schedule time — so it is kept rather than replaced.
         setSelected({ ...message, ...full, folder });
         if (folder === 'inbox') {
           // Opening it marked it read server-side; mirror that in the list.
@@ -296,7 +296,7 @@ export default function MailboxPage() {
     try {
       // A row from a parked bulk send is a recipient inside a job, not a mail
       // of its own — cancelling it through the mail route would hunt for an id
-      // Resend has never seen.
+      // the sent log has never seen.
       if (message.kind === 'bulk-recipient') {
         await api.cancelBulkRecipient(message.jobId, message.id);
       } else {
@@ -384,7 +384,8 @@ export default function MailboxPage() {
     // Marked visited up front so the folder-change effect doesn't also fetch it.
     visitedRef.current.add('sent');
     changeFolder('sent');
-    // Resend indexes a new send a moment after it is accepted.
+    // A short delay before reloading Sent, kept from when the mail provider
+    // indexed a new send a moment after accepting it.
     window.setTimeout(() => loadFolder('sent'), 1200);
   };
 

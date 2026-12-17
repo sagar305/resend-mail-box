@@ -97,7 +97,7 @@ function AttachmentChip({ attachment, href }) {
  * The reschedule control, folded away until asked for.
  *
  * Moving a scheduled mail is an update, never a cancel followed by a new send:
- * Resend cannot revive a cancelled email, so a failure between the two halves of
+ * a cancelled email cannot be revived, so a failure between the two halves of
  * that pair would destroy the message instead of moving it.
  */
 function ReschedulePanel({ message, onReschedule, onDone }) {
@@ -202,7 +202,7 @@ export default function MessageView({
   const isDraft = folder === 'drafts';
   const isInbox = folder === 'inbox';
   // Both outgoing folders hold mail that has not gone yet; what differs is
-  // whether Resend has it, which is what decides the actions below.
+  // whether the sent log has it, which is what decides the actions below.
   const isScheduled = folder === 'scheduled' || folder === 'future';
   const headline = isInbox ? message.from : (message.to || []).join(', ') || '(no recipient)';
 
@@ -268,7 +268,7 @@ export default function MessageView({
               >
                 <ClockIcon className="h-3.5 w-3.5" />
                 Sends {formatScheduledAt(message.scheduledAt)}
-                {/* Whether Resend has it yet decides whether cancelling is
+                {/* Whether the sent log has it yet decides whether cancelling is
                     reversible, so it is worth stating rather than implying. */}
                 {message.handedOver ? ' · queued to send' : ' · held here'}
               </p>
@@ -294,7 +294,7 @@ export default function MessageView({
                 <ClockIcon className="h-4 w-4" />
                 Reschedule
               </ActionButton>
-              {/* Cancelling is final — Resend cannot bring a cancelled mail back —
+              {/* Cancelling is final — a cancelled mail cannot be brought back —
                   so the label says cancel the send, not delete the message. */}
               <ActionButton danger onClick={() => onCancelScheduled(message)}>
                 <TrashIcon className="h-4 w-4" />

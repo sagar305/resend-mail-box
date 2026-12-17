@@ -45,7 +45,7 @@ export default function ComposeModal({
   // only what we validate against in the meantime.
   const [limits, setLimits] = useState(DEFAULT_LIMITS);
   // The whole limits payload, not just the attachment numbers — the schedule
-  // picker needs the day's remaining slots and how far ahead Resend will accept.
+  // picker needs the day's remaining slots and how far ahead the server will accept.
   const [serverLimits, setServerLimits] = useState(null);
   const [scheduledAt, setScheduledAt] = useState('');
   const [showSchedule, setShowSchedule] = useState(false);

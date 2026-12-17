@@ -111,7 +111,7 @@ export const api = {
   getBulkJob: (id) => request(`/mail/bulk/${id}`),
   retryBulkJob: (id) => request(`/mail/bulk/${id}/retry`, { method: 'POST' }),
   /**
-   * A parked bulk send has nothing at Resend yet, so its rows are cancelled and
+   * A parked bulk send has nothing in the sent log yet, so its rows are cancelled and
    * moved here rather than through the single-mail routes — those would look
    * for a mail id and not find one.
    */

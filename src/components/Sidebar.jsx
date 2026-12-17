@@ -15,12 +15,12 @@ import LimitsMeter from './LimitsMeter.jsx';
  * Three stages of an outgoing mail, in the order it passes through them.
  *
  *   Future     still here, booked for a later date
- *   Scheduled  handed to Resend, going out today
- *   Sent       Resend has delivered it
+ *   Scheduled  handed to the sent log, going out today
+ *   Sent       sent through SES
  *
  * Scheduled and Future are separate folders rather than one list because the
  * difference decides what you can do: a future mail can be moved or dropped
- * freely, while a handed-over one is Resend's and cancelling it is final.
+ * freely, while cancelling a handed-over one is final.
  */
 const FOLDERS = [
   { key: 'inbox', label: 'Inbox', Icon: InboxIcon },
