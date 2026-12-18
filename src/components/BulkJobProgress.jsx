@@ -4,8 +4,8 @@ import { api } from '../api/client.js';
 /*
  * A running bulk send, polled until it settles.
  *
- * The job outlives the request that started it — sixty recipients take about a
- * minute at the paced SES send rate — so this is the only view of what is
+ * The job outlives the request that started it — five hundred recipients take
+ * close to a minute at the paced SES send rate — so this is the only view of what is
  * actually happening, and it has to be honest about partial outcomes. A send
  * where forty-seven went and three did not is the normal case worth designing
  * for, not an error state.
