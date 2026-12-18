@@ -96,11 +96,8 @@ export const api = {
   limits: (day) => request(withQuery('/mail/limits', { day })),
 
   listScheduled: () => request('/mail/scheduled'),
-  /** Still held in MongoDB for a later date, plus parked bulk jobs. */
-  listFuture: () => request('/mail/future'),
   /** Per-date booked counts for a whole month, for the calendar. */
   scheduleCalendar: (month) => request(withQuery('/mail/calendar', { month })),
-  getScheduledMessage: (id) => request(`/mail/scheduled/${id}`),
   cancelScheduled: (id) => request(`/mail/scheduled/${id}`, { method: 'DELETE' }),
   reschedule: (id, scheduledAt) =>
     request(`/mail/scheduled/${id}`, { method: 'PATCH', body: { scheduledAt } }),
@@ -110,16 +107,6 @@ export const api = {
   listBulkJobs: () => request('/mail/bulk'),
   getBulkJob: (id) => request(`/mail/bulk/${id}`),
   retryBulkJob: (id) => request(`/mail/bulk/${id}/retry`, { method: 'POST' }),
-  /**
-   * A parked bulk send has nothing in the sent log yet, so its rows are cancelled and
-   * moved here rather than through the single-mail routes — those would look
-   * for a mail id and not find one.
-   */
-  cancelBulkJob: (id) => request(`/mail/bulk/${id}`, { method: 'DELETE' }),
-  cancelBulkRecipient: (jobId, id) =>
-    request(`/mail/bulk/${jobId}/recipients/${id}`, { method: 'DELETE' }),
-  rescheduleBulkRecipient: (jobId, id, scheduledAt) =>
-    request(`/mail/bulk/${jobId}/recipients/${id}`, { method: 'PATCH', body: { scheduledAt } }),
 
   listDrafts: () => request('/drafts'),
   createDraft: (payload) => request('/drafts', { method: 'POST', body: payload }),

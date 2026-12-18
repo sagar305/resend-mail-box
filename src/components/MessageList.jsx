@@ -1,4 +1,4 @@
-import { AlertIcon, AttachmentIcon, ClockIcon, PeopleIcon, RefreshIcon } from './Icons.jsx';
+import { AttachmentIcon, ClockIcon, RefreshIcon } from './Icons.jsx';
 import { addressLabel, extractEmail, formatListDate, initials } from '../lib/format.js';
 import { formatScheduledAt } from '../lib/schedule.js';
 
@@ -6,14 +6,12 @@ const TITLES = {
   inbox: 'Inbox',
   sent: 'Sent',
   scheduled: 'Scheduled',
-  future: 'Future',
   drafts: 'Drafts',
 };
 
 /** One line under the title saying what the folder actually holds. */
 const SUBTITLES = {
-  scheduled: 'Queued, going out today',
-  future: 'Held here for a later date',
+  scheduled: 'Held until its send time',
 };
 
 /** Inbox rows key off the sender; Sent and Drafts off the recipients. */
@@ -104,9 +102,7 @@ export default function MessageList({
                   className={`flex w-full items-start gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition-colors md:py-3 ${
                     selected
                       ? 'bg-slate-100 md:bg-slate-100'
-                      : message.failed
-                        ? 'bg-red-50/60 active:bg-red-100 md:hover:bg-red-50'
-                        : 'active:bg-slate-100 md:hover:bg-slate-50'
+                      : 'active:bg-slate-100 md:hover:bg-slate-50'
                   }`}
                 >
                   <Avatar seed={counterparty(message, folder)} muted={!unread} />
@@ -146,17 +142,7 @@ export default function MessageList({
                       >
                         {message.subject || '(no subject)'}
                       </span>
-                      {/* Tried and refused, not merely waiting — the one thing
-                          in these folders that needs acting on. */}
-                      {message.failed && (
-                        <AlertIcon className="h-3.5 w-3.5 shrink-0 text-red-600" />
-                      )}
-                      {/* Part of a bulk send rather than a mail written on its
-                          own — worth knowing before you move or drop it. */}
-                      {message.kind === 'bulk-recipient' && (
-                        <PeopleIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      )}
-                      {folder === 'scheduled' && !message.failed && (
+                      {folder === 'scheduled' && (
                         <ClockIcon className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                       )}
                       {message.attachmentCount > 0 && (
@@ -165,17 +151,7 @@ export default function MessageList({
                       {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
                     </span>
 
-                    {message.failed && message.error && (
-                      <span className="mt-0.5 block truncate text-xs text-red-600">
-                        {/* Two different problems: one never reached the sent log,
-                            the other sat here until its moment went by. */}
-                        {message.overdue ? 'Missed its time — ' : 'Could not be scheduled: '}
-                        {message.error}
-                      </span>
-                    )}
-
-                    {!message.failed
-                      && (folder === 'drafts' || folder === 'scheduled' || folder === 'future')
+                    {(folder === 'drafts' || folder === 'scheduled')
                       && (message.text || message.preview) && (
                       <span className="mt-0.5 block truncate text-xs text-slate-400">
                         {message.preview || message.text}
