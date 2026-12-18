@@ -4,11 +4,14 @@ import { api } from '../api/client.js';
 /*
  * A running bulk send, polled until it settles.
  *
- * The job outlives the request that started it — sixty recipients take about
- * thirty seconds at the SES send rate — so this is the only view of what is
+ * The job outlives the request that started it — five hundred recipients take
+ * close to a minute at the paced SES send rate — so this is the only view of what is
  * actually happening, and it has to be honest about partial outcomes. A send
  * where forty-seven went and three did not is the normal case worth designing
  * for, not an error state.
+ *
+ * A scheduled job runs the same way, but each mail is only saved and held for its
+ * time (it then shows in Scheduled), so the wording says scheduled, not sent.
  */
 
 const POLL_MS = 2000;
@@ -56,6 +59,8 @@ export default function BulkJobProgress({ job: initialJob, onClose, onChanged })
   }, [job.id, job.status, onChanged]);
 
   const { total, sent, failed } = job.totals;
+  const scheduled = Boolean(job.scheduledAt);
+  const doneWord = scheduled ? 'scheduled' : 'sent';
   const done = sent + failed;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const failures = (job.recipients || []).filter((recipient) => recipient.status === 'failed');
@@ -79,7 +84,7 @@ export default function BulkJobProgress({ job: initialJob, onClose, onChanged })
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900">{job.subject}</p>
           <p className="text-xs text-slate-500 tabular-nums">
-            {sent} sent{failed > 0 && `, ${failed} failed`} of {total}
+            {sent} {doneWord}{failed > 0 && `, ${failed} failed`} of {total}
           </p>
         </div>
         <span
@@ -87,7 +92,9 @@ export default function BulkJobProgress({ job: initialJob, onClose, onChanged })
             STATUS_STYLE[job.status] || 'bg-slate-100 text-slate-600'
           }`}
         >
-          {STATUS_LABEL[job.status] || job.status}
+          {(scheduled && job.status === 'completed' ? 'Scheduled' : null)
+            || (scheduled && job.status === 'running' ? 'Scheduling' : null)
+            || STATUS_LABEL[job.status] || job.status}
         </span>
       </div>
 
@@ -102,8 +109,9 @@ export default function BulkJobProgress({ job: initialJob, onClose, onChanged })
 
       {job.status === 'running' && (
         <p className="text-xs text-slate-500">
-          Sending one mail per recipient, paced to stay inside the SES send rate. You can close
-          this — it keeps going.
+          {scheduled
+            ? 'Saving one mail per recipient, each held for its send time. You can close this — it keeps going.'
+            : 'Sending one mail per recipient, paced to stay inside the SES send rate. You can close this — it keeps going.'}
         </p>
       )}
 

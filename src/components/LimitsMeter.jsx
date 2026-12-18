@@ -13,8 +13,8 @@ import { formatResetTime } from '../lib/schedule.js';
  *
  * Two bars because the two numbers mean different things. The top one is how much
  * of the date can still be booked in advance; the bottom is the whole allowance,
- * including the slice held back so that inbound mail and anything sent by hand
- * still work on a fully booked day.
+ * including the slice held back so that anything sent by hand still works on a
+ * fully booked day.
  *
  * Both windows are UTC — the app counts the daily quota per UTC calendar day — so the
  * reset is printed in the reader's own timezone, because an allowance that
@@ -83,7 +83,7 @@ export default function LimitsMeter({ limits, className = '' }) {
           {quota.reserve > 0 && (
             <p className="text-[11px] text-slate-400">
               {/* Why a full scheduling bar does not mean a dead day. */}
-              {quota.reserve} held back for incoming mail and anything you send by hand
+              {quota.reserve} held back for anything you send by hand
             </p>
           )}
         </div>

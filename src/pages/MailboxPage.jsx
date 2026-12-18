@@ -26,7 +26,6 @@ const initialStore = {
   inbox: emptyFolder,
   sent: emptyFolder,
   scheduled: emptyFolder,
-  future: emptyFolder,
   drafts: emptyFolder,
 };
 
@@ -42,11 +41,9 @@ function mergeMessages(existing, incoming) {
 function fetchFolder(folder, params) {
   if (folder === 'inbox') return api.listInbox(params);
   if (folder === 'sent') return api.listSent(params);
-  // Scheduled mail is held locally rather than paged from Resend, so it arrives
-  // whole and its list ordering is by send time, not by id.
+  // Every held mail, single and bulk alike, listed whole rather than paged, so
+  // its ordering is by send time, not by id.
   if (folder === 'scheduled') return api.listScheduled();
-  // Still held here for a later date, plus bulk jobs parked the same way.
-  if (folder === 'future') return api.listFuture();
   return api.listDrafts().then(({ drafts }) => ({ messages: drafts, hasMore: false }));
 }
 
@@ -59,15 +56,11 @@ function fetchFolder(folder, params) {
  * because it is still in the copy held here.
  */
 function isWholeList(folder) {
-  return folder === 'scheduled' || folder === 'future' || folder === 'drafts';
+  return folder === 'scheduled' || folder === 'drafts';
 }
 
-/**
- * Scheduled rows sort by when they go out; everything else by when it arrived.
- * Future keeps the order the server sent, which puts failed hand-overs first.
- */
+/** Scheduled rows sort by when they go out; everything else by when it arrived. */
 function sortForFolder(folder, messages) {
-  if (folder === 'future') return messages;
   if (folder !== 'scheduled') return messages;
   return [...messages].sort(
     (a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
@@ -143,7 +136,7 @@ export default function MailboxPage() {
 
       patch(key, { loadingMore: true });
       try {
-        // Resend paginates by cursor: `after` the last id we hold.
+        // The server paginates by cursor: `after` the last id we hold.
         const result = await fetchFolder(key, { limit: PAGE_SIZE, after: last.id });
         setStore((prev) => ({
           ...prev,
@@ -174,11 +167,10 @@ export default function MailboxPage() {
   // Inbox, drafts and scheduled load up front so their sidebar badges are
   // correct even while another folder is on screen; sent loads on first visit.
   useEffect(() => {
-    visitedRef.current.add('inbox').add('drafts').add('scheduled').add('future');
+    visitedRef.current.add('inbox').add('drafts').add('scheduled');
     loadFolder('inbox');
     loadFolder('drafts');
     loadFolder('scheduled');
-    loadFolder('future');
     loadLimits();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- first load only
   }, []);
@@ -196,9 +188,6 @@ export default function MailboxPage() {
       // day's allowances refill without anyone pressing anything, so both are
       // refreshed on the same beat as the inbox.
       loadFolder('scheduled', { silent: true });
-      // The 00:00 UTC dispatch moves mail from Future to Scheduled without
-      // anyone pressing anything, so both have to be refreshed on the beat.
-      loadFolder('future', { silent: true });
       loadLimits();
     }, POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
@@ -221,11 +210,10 @@ export default function MailboxPage() {
       setSelectedId(message.id);
       setDetailError(null);
 
-      // Drafts and future mail are stored here rather than at Resend, so the
-      // list already carries the whole message — there is nothing to fetch.
-      // Scheduled rows come from Resend's log, which carries no body, so they
-      // are fetched like any sent message.
-      if (folder === 'drafts' || folder === 'future') {
+      // Drafts are stored with their bodies, so the list already carries the
+      // whole message — there is nothing to fetch. Scheduled rows come from the
+      // sent log, which carries no body, so they are fetched like any sent message.
+      if (folder === 'drafts') {
         setSelected(message);
         return;
       }
@@ -237,8 +225,8 @@ export default function MailboxPage() {
           folder === 'inbox'
             ? await api.getInboxMessage(message.id)
             : await api.getSentMessage(message.id);
-        // The list row knows things the detail fetch does not — whether Resend
-        // holds it, and the schedule time — so it is kept rather than replaced.
+        // The list row knows things the detail fetch does not — whether the sent
+        // log holds it, and the schedule time — so it is kept rather than replaced.
         setSelected({ ...message, ...full, folder });
         if (folder === 'inbox') {
           // Opening it marked it read server-side; mirror that in the list.
@@ -294,19 +282,12 @@ export default function MailboxPage() {
 
   const handleCancelScheduled = async (message) => {
     try {
-      // A row from a parked bulk send is a recipient inside a job, not a mail
-      // of its own — cancelling it through the mail route would hunt for an id
-      // Resend has never seen.
-      if (message.kind === 'bulk-recipient') {
-        await api.cancelBulkRecipient(message.jobId, message.id);
-      } else {
-        await api.cancelScheduled(message.id);
-      }
+      // A bulk recipient is a held mail of its own, so it goes through the same route.
+      await api.cancelScheduled(message.id);
       setSelected(null);
       setSelectedId(null);
       // The slot goes back to the day, so the meter is stale until it reloads.
       loadFolder('scheduled');
-      loadFolder('future');
       loadLimits();
     } catch (error) {
       handleFailure(error, setDetailError);
@@ -321,15 +302,9 @@ export default function MailboxPage() {
    */
   const handleReschedule = async (message, scheduledAt) => {
     try {
-      if (message.kind === 'bulk-recipient') {
-        await api.rescheduleBulkRecipient(message.jobId, message.id, scheduledAt);
-        setSelected({ ...message, scheduledAt });
-      } else {
-        const { message: updated } = await api.reschedule(message.id, scheduledAt);
-        setSelected(updated);
-      }
+      await api.reschedule(message.id, scheduledAt);
+      setSelected({ ...message, scheduledAt });
       loadFolder('scheduled');
-      loadFolder('future');
       loadLimits();
     } catch (error) {
       if (error.status === 401) logout();
@@ -376,15 +351,15 @@ export default function MailboxPage() {
       // It has not been sent, so landing in Sent would show an empty folder and
       // leave someone wondering where the mail went.
       loadFolder('scheduled');
-      loadFolder('future');
-      changeFolder(result.handedOver === false ? 'future' : 'scheduled');
+      changeFolder('scheduled');
       return;
     }
 
     // Marked visited up front so the folder-change effect doesn't also fetch it.
     visitedRef.current.add('sent');
     changeFolder('sent');
-    // Resend indexes a new send a moment after it is accepted.
+    // A short delay before reloading Sent, kept from when the mail provider
+    // indexed a new send a moment after accepting it.
     window.setTimeout(() => loadFolder('sent'), 1200);
   };
 
@@ -408,8 +383,6 @@ export default function MailboxPage() {
     unreadCount,
     draftCount: store.drafts.messages.length,
     scheduledCount: store.scheduled.messages.length,
-    futureCount: store.future.messages.length,
-    futureFailedCount: store.future.messages.filter((message) => message.failed).length,
     limits,
   };
 
@@ -528,7 +501,6 @@ export default function MailboxPage() {
           onStarted={() => {
             loadLimits();
             loadFolder('scheduled');
-            loadFolder('future');
             visitedRef.current.add('sent');
             loadFolder('sent');
           }}

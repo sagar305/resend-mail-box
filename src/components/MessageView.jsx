@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  AlertIcon,
   AttachmentIcon,
   BackIcon,
   ClockIcon,
@@ -15,7 +14,6 @@ const TITLES = {
   inbox: 'Inbox',
   sent: 'Sent',
   scheduled: 'Scheduled',
-  future: 'Future',
   drafts: 'Drafts',
 };
 import { api } from '../api/client.js';
@@ -97,7 +95,7 @@ function AttachmentChip({ attachment, href }) {
  * The reschedule control, folded away until asked for.
  *
  * Moving a scheduled mail is an update, never a cancel followed by a new send:
- * Resend cannot revive a cancelled email, so a failure between the two halves of
+ * a cancelled email cannot be revived, so a failure between the two halves of
  * that pair would destroy the message instead of moving it.
  */
 function ReschedulePanel({ message, onReschedule, onDone }) {
@@ -201,9 +199,8 @@ export default function MessageView({
 
   const isDraft = folder === 'drafts';
   const isInbox = folder === 'inbox';
-  // Both outgoing folders hold mail that has not gone yet; what differs is
-  // whether Resend has it, which is what decides the actions below.
-  const isScheduled = folder === 'scheduled' || folder === 'future';
+  // Mail held for its send time: it can still be moved or cancelled.
+  const isScheduled = folder === 'scheduled';
   const headline = isInbox ? message.from : (message.to || []).join(', ') || '(no recipient)';
 
   return (
@@ -259,18 +256,9 @@ export default function MessageView({
               )}
             </p>
             {(isScheduled || message.scheduledAt) && (
-              <p
-                className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  message.handedOver
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
-              >
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
                 <ClockIcon className="h-3.5 w-3.5" />
                 Sends {formatScheduledAt(message.scheduledAt)}
-                {/* Whether Resend has it yet decides whether cancelling is
-                    reversible, so it is worth stating rather than implying. */}
-                {message.handedOver ? ' · queued to send' : ' · held here'}
               </p>
             )}
           </div>
@@ -294,7 +282,7 @@ export default function MessageView({
                 <ClockIcon className="h-4 w-4" />
                 Reschedule
               </ActionButton>
-              {/* Cancelling is final — Resend cannot bring a cancelled mail back —
+              {/* Cancelling is final — a cancelled mail cannot be brought back —
                   so the label says cancel the send, not delete the message. */}
               <ActionButton danger onClick={() => onCancelScheduled(message)}>
                 <TrashIcon className="h-4 w-4" />
@@ -322,34 +310,6 @@ export default function MessageView({
             </>
           )}
         </div>
-
-        {message.failed && message.error && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
-            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-            <div className="min-w-0 text-sm text-red-800">
-              {message.overdue ? (
-                <>
-                  <p className="font-medium">This missed its send time</p>
-                  <p className="mt-0.5">{message.error}</p>
-                  {/* Nothing will pick it up now, by design: sending last
-                      week's message unasked is worse than not sending it. */}
-                  <p className="mt-1 text-xs text-red-700">
-                    It will not go out on its own. Give it a new time, or cancel it.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="font-medium">This could not be scheduled</p>
-                  <p className="mt-0.5">{message.error}</p>
-                  <p className="mt-1 text-xs text-red-700">
-                    It is still held here and the next dispatch will try again. Move it to
-                    another date if that date is full.
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-        )}
 
         {rescheduleFor === message.id && (
           <ReschedulePanel

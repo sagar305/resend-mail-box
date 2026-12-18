@@ -136,7 +136,7 @@ export default function ScheduleCalendar({ onClose }) {
 
             {days.map((day) => {
               const isToday = day.day === data?.today;
-              // Resend will not take a schedule past the horizon, so those dates
+              // The server will not take a schedule past the horizon, so those dates
               // are shown as unavailable rather than merely empty.
               const beyondHorizon = data?.bookableUntil && day.day > data.bookableUntil;
               const past = data?.today && day.day < data.today;

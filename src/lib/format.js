@@ -90,7 +90,7 @@ function escapeHtml(value) {
 
 /**
  * Build the quoted-original block for a reply or forward. The original body is
- * already HTML from Resend, so it is embedded as-is inside the blockquote.
+ * already HTML from the server, so it is embedded as-is inside the blockquote.
  */
 export function quoteMessage(message) {
   const header = `On ${escapeHtml(formatFullDate(message.createdAt))}, ${escapeHtml(message.from)} wrote:`;
